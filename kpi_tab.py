@@ -3,6 +3,7 @@ from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
 import pandas as pd
 import numpy as np
+import traceback
 
 # ----------------- Вкладка KPI -----------------
 class KpiTab(QWidget):
@@ -18,6 +19,11 @@ class KpiTab(QWidget):
         self.kpi_label.setFont(QFont("Segoe UI", 20, QFont.Bold))
         self.kpi_label.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.kpi_label)
+
+        self.rp_label = QLabel("")  # Новый лейбл для рентабельности продаж
+        self.rp_label.setFont(QFont("Segoe UI", 16, QFont.Bold))
+        self.rp_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self.rp_label)
 
         self.details_table = QTableWidget()
         self.details_table.setColumnCount(2)
@@ -42,31 +48,54 @@ class KpiTab(QWidget):
             total_services = float(services["amount"].sum()) if not services.empty else 0.0
             total_purchases = float(purchases["amount"].sum()) if not purchases.empty else 0.0
             total_payroll = float(payroll["amount"].sum()) if not payroll.empty else 0.0
+
+            # KPI эффективности
             denom = (total_purchases + total_payroll)
             kpi = (total_sales + total_services) / denom if denom != 0 else float("inf")
             kpi_text = f"{kpi:.2f}" if np.isfinite(kpi) else "∞"
             if not np.isfinite(kpi):
-                color = "gray"
-                status = "Нет данных для расчёта"
+                kpi_color = "gray"
+                kpi_status = "Нет данных для расчёта"
             elif kpi > 1:
-                color = "green"
-                status = "Компания эффективна"
+                kpi_color = "green"
+                kpi_status = "Компания эффективна"
             elif 0.9 <= kpi <= 1.1:
-                color = "orange"
-                status = "Компания работает в ноль"
+                kpi_color = "orange"
+                kpi_status = "Компания работает в ноль"
             else:
-                color = "red"
-                status = "Компания убыточна"
+                kpi_color = "red"
+                kpi_status = "Компания убыточна"
+            self.kpi_label.setText(f"KPI эффективности: {kpi_text}\n{kpi_status}")
+            self.kpi_label.setStyleSheet(f"color: {kpi_color};")
 
-            self.kpi_label.setText(f"KPI: {kpi_text}\n{status}")
-            self.kpi_label.setStyleSheet(f"color: {color};")
+            # Рентабельность продаж
+            revenue = total_sales + total_services
+            costs = total_purchases + total_payroll
+            rp = ((revenue - costs) / revenue * 100) if revenue != 0 else float("inf")
+            rp_text = f"{rp:.2f}%" if np.isfinite(rp) else "∞"
+            if not np.isfinite(rp):
+                rp_color = "gray"
+                rp_status = "Нет данных для расчёта"
+            elif rp > 15:
+                rp_color = "green"
+                rp_status = "Высокая рентабельность"
+            elif 5 <= rp <= 15:
+                rp_color = "orange"
+                rp_status = "Нормальная рентабельность"
+            else:
+                rp_color = "red"
+                rp_status = "Низкая рентабельность"
+            self.rp_label.setText(f"Рентабельность продаж: {rp_text}\n{rp_status}")
+            self.rp_label.setStyleSheet(f"color: {rp_color};")
 
+            # Таблица деталей
             data = [
                 ("Продажи товаров", f"{total_sales:.2f}"),
                 ("Стоимость услуг", f"{total_services:.2f}"),
                 ("Закупки", f"{total_purchases:.2f}"),
                 ("Начисления сотрудникам", f"{total_payroll:.2f}"),
-                ("Формула", " (Продажи + Услуги) / (Закупки + ФОТ) ")
+                ("KPI эффективности", f"{kpi_text}"),
+                ("Рентабельность продаж", f"{rp_text}")
             ]
             self.details_table.setRowCount(len(data))
             for i, (k, v) in enumerate(data):
@@ -74,6 +103,5 @@ class KpiTab(QWidget):
                 self.details_table.setItem(i, 1, QTableWidgetItem(v))
             self.details_table.resizeColumnsToContents()
         except Exception as e:
-            import traceback
             traceback.print_exc()
             QMessageBox.critical(self, "Ошибка KPI", str(e))
