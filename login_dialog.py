@@ -1,4 +1,5 @@
-from PyQt5.QtWidgets import QDialog, QFormLayout, QLineEdit, QDialogButtonBox, QMessageBox
+from PyQt5.QtWidgets import QDialog, QFormLayout, QLineEdit, QDialogButtonBox, QMessageBox, QLabel
+from PyQt5.QtGui import QFont
 from password_utils import verify_password
 from config import USERS_DB
 import sqlite3
@@ -10,15 +11,27 @@ class LoginDialog(QDialog):
         self.setWindowTitle("Авторизация")
         self.resize(360, 160)
 
+        # Установка шрифта для всех элементов
+        font = QFont("Segoe UI", 12)  # Шрифт размером 12
+
         layout = QFormLayout(self)
         self.username_input = QLineEdit()
+        self.username_input.setFont(font)  # Применяем шрифт к полю логина
         self.password_input = QLineEdit()
+        self.password_input.setFont(font)  # Применяем шрифт к полю пароля
         self.password_input.setEchoMode(QLineEdit.Password)
 
-        layout.addRow("Логин:", self.username_input)
-        layout.addRow("Пароль:", self.password_input)
+        # Создаём метки с увеличенным шрифтом
+        username_label = QLabel("Логин:")
+        username_label.setFont(font)
+        password_label = QLabel("Пароль:")
+        password_label.setFont(font)
+
+        layout.addRow(username_label, self.username_input)
+        layout.addRow(password_label, self.password_input)
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.buttons.setFont(font)  # Применяем шрифт к кнопкам
         self.buttons.accepted.connect(self.try_login)
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
