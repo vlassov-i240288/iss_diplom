@@ -5,6 +5,7 @@ import pandas as pd
 from datetime import datetime
 from config import USERS_DB, EXCEL_FILE
 import traceback
+import os
 
 # ----------------- Вкладка Настроек -----------------
 class SettingsTab(QWidget):
@@ -55,10 +56,18 @@ class SettingsTab(QWidget):
                 df = pd.read_csv(path)
                 df.to_csv("sales.csv", index=False)
                 QMessageBox.information(self, "Импорт", "CSV успешно импортирован в sales.csv")
+
             else:
-                # Для Excel просто копируем выбранный файл
-                shutil.copy(path, EXCEL_FILE)
-                QMessageBox.information(self, "Импорт", f"Файл импортирован как {EXCEL_FILE}")
+                # Проверка на совпадение исходного и целевого пути
+                if os.path.abspath(path) == os.path.abspath(EXCEL_FILE):
+                    QMessageBox.information(
+                        self,
+                        "Импорт Excel",
+                        "Вы выбрали тот же файл, который используется в проекте.\nКопирование не требуется."
+                    )
+                else:
+                    shutil.copy(path, EXCEL_FILE)
+                    QMessageBox.information(self, "Импорт", f"Файл импортирован как {EXCEL_FILE}")
 
             # После успешного импорта вызвать обновление данных в других вкладках
             if self.on_import:

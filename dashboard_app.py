@@ -16,6 +16,7 @@ from analytics_tab import AnalyticsTab
 from kpi_tab import KpiTab
 from settings_tab import SettingsTab
 from admin_tab import AdminTab
+from recommendations_tab import RecommendationsTab  # Новый импорт
 
 # ----------------- Главное приложение -----------------
 class DashboardApp(QMainWindow):
@@ -65,6 +66,10 @@ class DashboardApp(QMainWindow):
         # KPI
         self.kpi_tab = KpiTab(self.safe_get_data)
         self.tabs.addTab(self.kpi_tab, "📈 KPI")
+
+        # Рекомендации по закупкам
+        self.recommendations_tab = RecommendationsTab(self.safe_get_data)
+        self.tabs.addTab(self.recommendations_tab, "🛒 Рекомендации")
 
         # Настройки и админка
         self.settings_tab = SettingsTab(self.on_import)
@@ -142,7 +147,7 @@ class DashboardApp(QMainWindow):
             r, c = 0, 0
 
             # --- Продажи по месяцам ---
-            fig1 = plt.Figure(figsize=(5, 3))
+            fig1 = plt.Figure(figsize=(5, 6))
             ax1 = fig1.add_subplot(111)
             sales_by_month = self.sales.copy()
             sales_by_month["date"] = pd.to_datetime(sales_by_month["date"], errors="coerce")
@@ -151,21 +156,21 @@ class DashboardApp(QMainWindow):
                 sales_monthly.index = sales_monthly.index.to_timestamp()
                 ax1.bar(sales_monthly.index.astype(str), sales_monthly.values)
             ax1.set_title("Продажи по месяцам")
-            ax1.tick_params(axis='x', rotation=45)
+            ax1.tick_params(axis='x', rotation=15)
             grid.addWidget(FigureCanvas(fig1), r, c); c += 1
 
             # --- Топ-5 товаров ---
-            fig2 = plt.Figure(figsize=(5, 3))
+            fig2 = plt.Figure(figsize=(5, 6))
             ax2 = fig2.add_subplot(111)
             if "product" in self.sales.columns:
                 top_products = self.sales.groupby("product")["amount"].sum().nlargest(5)
                 ax2.bar(top_products.index.astype(str), top_products.values)
             ax2.set_title("Топ-5 товаров")
-            ax2.tick_params(axis='x', rotation=45)
+            ax2.tick_params(axis='x', rotation=15)
             grid.addWidget(FigureCanvas(fig2), r, c); r += 1; c = 0
 
             # --- Закупки vs Продажи ---
-            fig3 = plt.Figure(figsize=(5, 3))
+            fig3 = plt.Figure(figsize=(5, 6))
             ax3 = fig3.add_subplot(111)
             totals = pd.DataFrame({
                 "Итого": [self.sales["amount"].sum(), self.purchases["amount"].sum()]
@@ -175,7 +180,7 @@ class DashboardApp(QMainWindow):
             grid.addWidget(FigureCanvas(fig3), r, c); c += 1
 
             # --- Услуги по месяцам ---
-            fig4 = plt.Figure(figsize=(5, 3))
+            fig4 = plt.Figure(figsize=(5, 6))
             ax4 = fig4.add_subplot(111)
             services_df = self.services.copy()
             services_df["date"] = pd.to_datetime(services_df["date"], errors="coerce")
@@ -184,11 +189,11 @@ class DashboardApp(QMainWindow):
                 services_monthly.index = services_monthly.index.to_timestamp()
                 ax4.plot(services_monthly.index.astype(str), services_monthly.values, marker="o")
             ax4.set_title("Услуги по месяцам")
-            ax4.tick_params(axis='x', rotation=45)
+            ax4.tick_params(axis='x', rotation=15)
             grid.addWidget(FigureCanvas(fig4), r, c); r += 1; c = 0
 
             # --- ФОТ (pie) ---
-            fig5 = plt.Figure(figsize=(5, 3))
+            fig5 = plt.Figure(figsize=(5, 6))
             ax5 = fig5.add_subplot(111)
             if not self.payroll.empty and "employee" in self.payroll.columns:
                 payroll_sum = self.payroll.groupby("employee")["amount"].sum()
@@ -198,11 +203,11 @@ class DashboardApp(QMainWindow):
             grid.addWidget(FigureCanvas(fig5), r, c); c += 1
 
             # --- Остатки на складе ---
-            fig6 = plt.Figure(figsize=(5, 3))
+            fig6 = plt.Figure(figsize=(5, 6))
             ax6 = fig6.add_subplot(111)
             if "product" in self.stock.columns:
                 ax6.bar(self.stock["product"].astype(str), self.stock["amount"].values)
-                ax6.tick_params(axis='x', rotation=45)
+                ax6.tick_params(axis='x', rotation=15)
             ax6.set_title("Остатки на складе")
             grid.addWidget(FigureCanvas(fig6), r, c); r += 1; c = 0
 
